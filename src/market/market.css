@@ -1,0 +1,290 @@
+.market-app {
+  --market-background: var(--garage-bg, #0d1015);
+  --market-surface: var(--garage-tile, #21262e);
+  --market-text: var(--garage-foreground, #edf5ff);
+  --market-action: var(--garage-action-fill, #3a4655);
+  --market-selection: var(--garage-selected, #455160);
+  --top-notice-background: var(--market-surface);
+  --top-notice-text: var(--market-text);
+  --top-notice-icon: var(--garage-accent, var(--market-text));
+}
+
+.garage-stage[data-skin="zhiguli"] .market-app:not([data-profile-skin]),
+.market-app[data-profile-skin="zhiguli"] {
+  --market-background: #15110e;
+  --market-surface: #30251d;
+  --market-text: #f9e4cf;
+  --market-action: #533825;
+  --market-selection: #654932;
+}
+
+.market-app[data-profile-skin="supra"] {
+  --market-background: #0a0d14;
+  --market-surface: #2b313a;
+  --market-text: #edf5ff;
+  --market-action: #303740;
+  --market-selection: #4c596b;
+}
+
+.market-shell.tma {
+  min-height: 100dvh;
+  background: var(--market-background);
+  color: var(--market-text);
+  --tg-theme-text-color: var(--market-text);
+  --tg-theme-section-bg-color: var(--market-surface);
+  --tg-theme-secondary-bg-color: var(--market-background);
+  --tg-theme-section-separator-color: var(--market-background);
+  --tg-theme-accent-text-color: var(--market-text);
+  --quaternary-fill-background: var(--market-surface);
+  --segmented_control_active_background: var(--market-selection);
+  --secondary-button-color: var(--market-action);
+  --page-background: var(--market-background);
+}
+
+.market-screen {
+  width: min(100%, 480px);
+  margin-inline: auto;
+  padding: max(16px, env(safe-area-inset-top)) 14px calc(152px + env(safe-area-inset-bottom));
+}
+
+.market-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.market-header h1 { margin: 0; }
+.market-header button { white-space: nowrap; }
+
+.market-list { margin-top: 12px; }
+.market-plate { width: clamp(72px, 26vw, 128px); }
+.market-number.garage-picker-plate { width: 100%; }
+.market-plate .plate-face { min-height: 0; }
+.market-list [data-market-row] { padding-inline-start: 10px; }
+.market-list [data-market-row] button { white-space: nowrap; }
+.market-list [data-market-row] .market-seller {
+  display: inline-block;
+  min-height: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.market-nav {
+  position: fixed;
+  inset: auto 0 max(14px, env(safe-area-inset-bottom));
+  width: min(100%, 28rem);
+  margin-inline: auto;
+  z-index: 3;
+  --bottom-clearance: 0px;
+}
+
+.garage-stage[data-page="market"] > :is(.garage-header, .garage-scene, .garage-controls) {
+  visibility: hidden;
+}
+
+.garage-market {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.garage-stage[data-page="market"] .garage-navigation { z-index: 3; }
+
+.market-app > dialog {
+  width: min(390px, calc(100% - 24px));
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  color: var(--market-text);
+  background: var(--market-surface);
+  color-scheme: dark;
+  max-height: none;
+  overflow: visible;
+}
+.market-app > dialog::backdrop { background: #080b10b3; }
+.market-dialog-kit.tma {
+  position: relative;
+  padding: 18px;
+  max-height: calc(100dvh - 28px);
+  border-radius: inherit;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  --tg-theme-text-color: var(--market-text);
+  --tg-theme-button-color: var(--market-action);
+  --tg-theme-button-text-color: var(--market-text);
+  --tg-theme-accent-text-color: var(--market-text);
+  --secondary-button-color: var(--market-action);
+  --tertiary-fill-background: var(--market-action);
+  --tg-theme-section-bg-color: var(--market-surface);
+}
+
+.market-dialog-close { position: absolute; top: 10px; right: 12px; }
+.market-dialog-kit h2 { margin: 0 52px 0 0; font-size: 21px; }
+.market-dialog-kit form, .market-dialog-kit label { display: grid; gap: 16px; }
+.market-dialog-kit form { padding-block-start: 4px; }
+.market-dialog-kit :is(.plate, .market-number.garage-picker-plate) { width: min(100%, 300px); margin-inline: auto; }
+.market-stock-limit {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  opacity: .76;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .market-legendary {
+    background: linear-gradient(110deg, transparent 38%, #fff3c9 50%, transparent 62%) currentColor;
+    background-clip: text;
+    background-size: 240% 100%;
+    -webkit-text-fill-color: transparent;
+    animation: market-gold-glint 5s ease-in-out infinite;
+  }
+}
+
+@keyframes market-gold-glint {
+  0%, 68% { background-position: 100% 0; }
+  86%, 100% { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .market-app > dialog[open] {
+    animation: market-dialog-enter 230ms ease-out;
+  }
+  .market-app > dialog[open] .market-dialog-kit { animation: market-panel-enter 230ms cubic-bezier(.2, 0, .2, 1); }
+  .market-app > dialog[open]::backdrop {
+    animation: market-backdrop-enter 200ms ease-out both;
+  }
+}
+
+.market-app > dialog[open][data-closing] {
+  animation: market-dialog-exit 160ms ease-in both;
+  pointer-events: none;
+}
+
+.market-app > dialog[open][data-closing]::backdrop {
+  animation: market-backdrop-enter 160ms ease-in reverse both;
+}
+
+@keyframes market-dialog-exit {
+  to { opacity: 0; }
+}
+@keyframes market-dialog-enter {
+  from { opacity: 0; }
+}
+@keyframes market-panel-enter {
+  from { transform: translateY(10px) scale(.98); }
+}
+@keyframes market-backdrop-enter {
+  from { opacity: 0; }
+}
+
+.market-shell .market-restock { width: 100%; margin: 0 0 10px; text-align: center; }
+.market-shell.tma .market-list [data-shop-group] { margin-top: 0; padding: 0; gap: 12px; }
+.market-shell.tma .market-restock + [data-shop-group] > section:first-child { margin-top: 0; }
+.market-dialog-kit .market-form-field { display: grid; gap: 6px; }
+.market-choice-label { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+.market-profile-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--market-surface);
+}
+.market-profile-viewport { position: relative; aspect-ratio: 2 / 1; overflow: hidden; }
+.market-profile-scene {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  aspect-ratio: 941 / 1672;
+  translate: 0 -52%;
+  container-type: inline-size;
+}
+.market-profile-scene .garage-backdrop {
+  position: absolute;
+  inset: 0;
+}
+.market-profile-scene .garage-backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.market-profile-scene[data-skin="zhiguli"] .garage-backdrop img { transform: translateY(-2.06%); }
+.market-profile-scene[data-skin="supra"] .garage-plate { color: #17212b; }
+.market-profile-caption {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px 12px;
+}
+
+.market-list [data-market-row] .market-profile-trigger { text-decoration: none; }
+
+.market-empty {
+  min-height: 48dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.market-empty e-core { display: block; width: 112px; height: 112px; }
+
+.garage-stage[data-page="market"]:has(.market-app[data-profile-skin="zhiguli"]) .garage-navigation {
+  --page-background: #15110e;
+  --tg-theme-section-bg-color: #271a12;
+  --tg-theme-accent-text-color: #ffc788;
+  --secondary-button-color: #6a452d;
+}
+.garage-stage[data-page="market"]:has(.market-app[data-profile-skin="supra"]) .garage-navigation {
+  --page-background: #0a0d14;
+  --tg-theme-section-bg-color: #232830;
+  --tg-theme-accent-text-color: #ccdfff;
+  --secondary-button-color: #4c596b;
+}
+
+.market-list-cta.tma {
+  position: fixed;
+  inset: auto auto calc(max(14px, env(safe-area-inset-bottom)) + 10px) max(8px, calc(50% - 189px));
+  z-index: 4;
+}
+.market-list-cta.tma > button {
+  background: var(--market-action);
+  color: var(--market-text);
+}
+.market-list-cta svg { display: block; width: 23px; height: 23px; }
+
+.market-dialog-kit.tma [data-compact="true"] {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+
+@media (max-width: 374px) {
+  .garage-stage[data-page="market"] .garage-navigation,
+  .market-nav {
+    inset-inline-start: 52px;
+    width: auto;
+  }
+}
+
+.market-app > dialog .shop-top-notice { top: max(12px, env(safe-area-inset-top)); }
+
+.garage-shop-popup[data-skin="supra"] {
+  --top-notice-background: #2b313a;
+  --top-notice-text: #edf5ff;
+  --top-notice-icon: #ccdfff;
+}
+
+.market-app > dialog[open][data-closing] .market-dialog-kit {
+  animation: market-panel-enter 160ms ease-in reverse both;
+}

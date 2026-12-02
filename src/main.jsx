@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CarFront, Check, ChevronDown, CircleHelp, Clock3, Coins, Crosshair, Flag, Gavel, Globe2, History, Maximize, Package, Plus, RotateCw, Shield, ShoppingBag, Sparkles, Star, Tag, Target, UserRound, Wallet, X, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CarFront, Check, ChevronDown, CircleHelp, Crosshair, Flag, Gavel, Globe2, History, Maximize, Package, Plus, RotateCw, ShoppingBag, Sparkles, Star, Tag, Target, UserRound, Wallet, X, Zap } from 'lucide-react';
 import '@fontsource-variable/roboto-flex';
 import '@fontsource/chakra-petch/latin-700.css';
 import '@fontsource/noto-sans-arabic/arabic-800.css';
@@ -8,8 +7,17 @@ import '@fontsource/oswald/700.css';
 import ShinyText from './ShinyText.jsx';
 import Plate from './Plate.jsx';
 import { useMaterialMotion } from './materialMotion.js';
-import { bonuses, boosters, buybackPrice, countries, frames, garageBonus, money, packs, rarities, rarityWeights, spinPrice, termsVersion } from './catalog.js';
-import './style.css';
+import { bonuses, buybackPrice, countries, frames, garageBonus, money, rarities, rarityWeights, spinPrice, termsVersion } from './catalog.js';
+import Shop from './shop/Shop';
+import TopNotice from './shop/TopNotice';
+import Market from './market/Market';
+import MarketPlate from './market/MarketPlate';
+import { TmaScope } from './garage/tma/Scope';
+import DropdownMenu from './garage/tma/components/DropdownMenu';
+import TextField from './garage/tma/components/TextField';
+import Text from './garage/tma/components/Text';
+import HeaderButton from './garage/tma/components/PanelHeader/HeaderButton';
+import { RegularButton } from './garage/tma/components/Button/RegularButton';
 
 const telegram = window.Telegram?.WebApp;
 const inTelegram = Boolean(telegram?.initData);
@@ -24,6 +32,7 @@ const plateExamples = {
 };
 const smallNumber = new Intl.NumberFormat('ru-RU');
 const section = new URLSearchParams(location.search);
+const initialPage = navigation.find(([key]) => key === section.get('section'))?.[0] ?? 'spin';
 const startProfile = telegram?.initDataUnsafe?.start_param?.match(/^p_(\d+)$/)?.[1] || section.get('profile');
 
 function localId() {
@@ -34,7 +43,7 @@ function localId() {
   localStorage.setItem('nomeroblat-player', id);
   return id;
 }
-async function request(path, data) {
+export async function request(path, data) {
   const headers = inTelegram ? { 'X-Telegram-Init': telegram.initData } : { 'X-Preview-ID': localId() };
   if (data) headers['Content-Type'] = 'application/json';
   const response = await fetch('/api/' + path, { headers, ...(data ? { method: 'POST', body: JSON.stringify(data) } : {}) });
@@ -67,8 +76,8 @@ function Title({ icon: Icon, children, extra }) {
   return <div className="section-title"><h2><Icon size={19} />{children}</h2>{extra}</div>;
 }
 
-function App() {
-  const [page, setPage] = useState(startProfile ? 'profile' : 'spin');
+export default function App({ shopOnly = false, marketOnly = false, active = true }) {
+  const [page, setPage] = useState(shopOnly ? 'shop' : marketOnly ? 'market' : startProfile ? 'profile' : initialPage);
   const stateRequest = useRef(0);
   const [state, setState] = useState(null);
   const [country, setCountry] = useState('RU');
@@ -76,6 +85,7 @@ function App() {
   const [rolling, setRolling] = useState(false);
   const [landed, setLanded] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [marketDialogClosing, setMarketDialogClosing] = useState(false);
   const [notice, setNotice] = useState('');
   const [loadError, setLoadError] = useState('');
   const [publicProfile, setPublicProfile] = useState(null);
@@ -88,7 +98,7 @@ function App() {
   const mainRef = useRef(null);
   useMaterialMotion(page, mainRef);
   const activeDialog = useRef(null);
-  const { me, inventory = [], lots = [], tasks = [], market } = state ?? {};
+  const { me, inventory = [], lots = [], tasks = [], market, preview } = state ?? {};
   const serverNow = state ? Math.max(Date.now(), wallClock) + state.serverTime - state.receivedAt : wallClock;
   const stats = me ? bonuses({ ...me, garage: me.showcased.map(plate => plate.id) }, inventory, me.boostEnds, serverNow)
     : { luck: 0, speed: 0, sale: 0 };
@@ -125,22 +135,23 @@ function App() {
     }
   }
   useEffect(() => {
-    if (inTelegram) {
+    if (inTelegram && !shopOnly && !marketOnly) {
       telegram.setHeaderColor('#161311');
       telegram.setBackgroundColor('#161311');
       telegram.ready();
       fullscreen();
     }
     refresh();
-    if (startProfile) viewProfile(startProfile);
+    if (startProfile && !shopOnly && !marketOnly) viewProfile(startProfile);
+    return () => clearTimeout(noticeTimer.current);
   }, []);
   useEffect(() => {
-    if (page !== 'market' && page !== 'shop') return;
+    if (!active || (page !== 'market' && page !== 'shop')) return;
     if (!busy.current) refresh();
     const timer = setInterval(() => { if (!busy.current) refresh(); }, 6000);
     return () => clearInterval(timer);
-  }, [page]);
-  const needsClock = page === 'market' || Object.values(me?.boostEnds ?? {}).some(end => end > serverNow);
+  }, [page, active]);
+  const needsClock = active && (page === 'market' || Object.values(me?.boostEnds ?? {}).some(end => end > serverNow));
   useEffect(() => {
     if (!needsClock) return;
     const timer = setInterval(() => setWallClock(Date.now()), 1000);
@@ -236,6 +247,86 @@ function App() {
   const displayedLots = filter === 'stock' ? [] : filter === 'all' ? lots : lots.filter(lot => filter === 'own' ? lot.seller === me.id : lot.kind === filter);
   const profile = publicProfile ?? me;
 
+  const shop = state ? (
+    <Shop
+      me={me}
+      pending={pending}
+      quantities={quantities}
+      setQuantities={setQuantities}
+      action={action}
+      invoice={invoice}
+      serverNow={serverNow}
+      timerLabel={timerLabel}
+      notice={dialog ? "" : notice}
+      compact={shopOnly}
+    />
+  ) : (
+    <div className="empty panel">
+      {loadError || 'Загружаем магазин…'}
+      {loadError && <button className="secondary" onClick={refresh}>Повторить</button>}
+    </div>
+  );
+
+  const marketView = marketOnly || page === 'market';
+  function dismissDialog() {
+    if (marketView && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      setMarketDialogClosing(true);
+    } else {
+      setDialog(null);
+    }
+  }
+
+  const dialogContent = dialog && <GameDialog key={dialog.type + (dialog.item?.id ?? dialog.lot?.id ?? '')}
+    dialog={dialog} stats={stats} pending={pending} action={action} invoice={invoice}
+    close={dismissDialog} marketKit={marketView} />;
+  const dialogNotice = dialog && notice && (marketView || shopOnly || page === 'shop'
+    ? <TopNotice message={notice} />
+    : <div className="dialog-notice" role="status">{notice}</div>);
+  const overlays = <>
+    <dialog ref={activeDialog} aria-labelledby="dialog-title" data-closing={marketDialogClosing || undefined}
+      onClose={() => {
+        setDialog(null);
+        setMarketDialogClosing(false);
+      }}
+      onCancel={event => {
+        if (!marketView || event.target !== event.currentTarget) return;
+        event.preventDefault();
+        dismissDialog();
+      }}
+      onAnimationEnd={event => {
+        if (event.target === event.currentTarget && event.animationName === 'market-dialog-exit') {
+          setDialog(null);
+        }
+      }}
+    >
+      {marketView ? <>
+        <TmaScope skin="apple" scheme="dark" className="market-dialog-kit">
+          <div className="market-dialog-close">
+            <HeaderButton variant="regular" onClick={dismissDialog} aria-label="Закрыть"><X size={20} /></HeaderButton>
+          </div>
+          {dialogContent}
+        </TmaScope>
+        {dialogNotice}
+      </> : <div className="dialog-inner">
+        <button className="icon-btn dialog-close" onClick={() => setDialog(null)} aria-label="Закрыть"><X size={20} /></button>
+        {dialogContent}
+        {dialogNotice}
+      </div>}
+    </dialog>
+    {!dialog && (marketView ? <TopNotice message={notice} /> : page !== 'shop' && <div className={'toast ' + (notice ? 'visible' : '')} role="status">{notice}</div>)}
+  </>;
+
+  if (shopOnly) return <div className="garage-shop-body">{shop}{overlays}</div>;
+
+  if (marketView) return <div className="market-app" data-profile-skin={page === 'profile' ? profile?.skin ?? 'zhiguli' : undefined}>
+    <Market mainRef={mainRef} me={me} market={market} lots={{ filter, setFilter, items: displayedLots }}
+      pending={pending} serverNow={serverNow} loadError={loadError} refresh={refresh} setDialog={setDialog}
+      embedded={marketOnly} view={page} profile={profile} preview={preview}
+      listedPlates={lots.filter(lot => lot.seller === profile?.id).map(lot => lot.plate)} inventory={inventory.filter(item => !lots.some(lot => lot.plate.id === item.id))}
+      onBack={() => go('market')} onList={() => go('garage')} onProfile={viewProfile} />
+    {overlays}
+  </div>;
+
   return <div className="app-shell">
     <nav className="dock" aria-label="Основная навигация">{navigation.map(([key, title, Icon]) =>
       <button key={key} className={page === key ? 'selected' : ''} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}>
@@ -299,28 +390,6 @@ function App() {
                 </section>
               </div>
             </div>
-          </> : page === 'market' ? <>
-            <div className="promo promo-market"><div><h1>Маркет</h1><p>Продажи и аукционы номеров.</p></div><button className="primary" onClick={() => go('garage')}><Plus size={19} /> Выставить номер</button></div>
-            <div className="filters">{[['stock','Поставка'],['all','Все лоты'],['sale','Продажа'],['auction','Аукцион'],['own','Мои лоты']].map(([key, label]) => <button key={key} aria-pressed={filter === key} className={filter === key ? 'on' : ''} onClick={() => setFilter(key)}>{label}</button>)}</div>
-            {(filter === 'stock' || filter === 'all') && market && <section className="shop-section">
-              <Title icon={Package} extra={<small>{market.nextRestock > serverNow ? 'До поставки ' + timerLabel(market.nextRestock - serverNow) : 'Обновляем остатки…'}</small>}>Почасовая поставка</Title>
-              <div className="cards">{market.offers.map(offer => <article className="panel item-card" key={offer.key}>
-                <div className="item-head"><Rarity tier={offer.plate.tier} /></div><Plate plate={offer.plate} />
-                <div className="item-meta"><span>Осталось {offer.left} из {offer.stock}</span><small>Лимит {offer.limit} на игрока</small></div>
-                <div className="item-foot"><strong>{money(offer.price)}</strong>
-                  <button className="primary" disabled={pending || !offer.left || market.nextRestock <= serverNow || offer.bought >= offer.limit}
-                    onClick={() => setDialog({ type: 'stock-buy', offer, cycle: market.cycle, requestId: crypto.randomUUID() })}>
-                    {offer.bought >= offer.limit ? 'Лимит исчерпан' : offer.left ? 'Купить' : 'Распродано'}</button></div>
-              </article>)}</div>
-            </section>}
-            {filter !== 'stock' && (displayedLots.length ? <div className="cards">{displayedLots.map(lot => <article className="panel item-card" key={lot.id}>
-              <div className="item-head"><Rarity tier={lot.plate.tier} /><span className="tag">{lot.kind === 'auction' ? <Gavel size={14} /> : <Tag size={14} />}{lot.kind === 'auction' ? 'Аукцион' : 'Продажа'}</span></div>
-              <Plate plate={lot.plate} />
-              <div className="item-meta"><button className="text-button" onClick={() => viewProfile(lot.seller)}><UserRound size={14} /> {lot.sellerName}</button>{lot.ends > 0 && <small><Clock3 size={13} /> {Math.max(0, Math.ceil((lot.ends - Date.now()) / 60000))} мин</small>}</div>
-              <div className="item-foot"><strong>{money(lot.price)}</strong>
-                {lot.seller === me.id ? <button className="secondary" disabled={pending || !!lot.bidder} onClick={() => action('cancel', { id: lot.id }, 'Лот снят')}>Снять</button> :
-                  <button className="primary" disabled={pending || lot.bidder === me.id} onClick={() => setDialog({ type: lot.kind === 'auction' ? 'bid' : 'buy', lot })}>{lot.bidder === me.id ? 'Твоя ставка' : lot.kind === 'auction' ? 'Поставить' : 'Купить'}</button>}</div>
-            </article>)}</div> : <div className="empty panel"><Gavel /> В этой категории пока нет лотов</div>)}
           </> : page === 'garage' ? <>
             <div className="page-heading"><div><h1>Гараж</h1><p>Закрепи до трёх номеров в профиле. Редкость даёт бонус к удаче и скорости.</p></div><button className="secondary" onClick={() => go('profile')}><UserRound size={17} /> Мой профиль</button></div>
             <section className="panel showroom"><Title icon={CarFront} extra={<span className="tag">{me.showcased.length} / 3</span>}>Витрина</Title>
@@ -347,25 +416,9 @@ function App() {
                 <button className="primary" disabled={pending} onClick={() => action('claim', { id: task.id }, 'Награда начислена')}>Получить</button>
               </div>}
             </article>)}</div> : <div className="empty panel"><Target /> Пока нет заданий</div>}
-          </> : page === 'shop' ? <>
-            <div className="page-heading"><div><h1>Магазин</h1><p>Игровые рубли, временные бусты и рамки для гаража.</p></div></div>
-            <div className="shop-section"><Title icon={Coins}>Игровые рубли</Title><div className="cards">{packs.map(pack => <article className="panel shop-card" key={pack.key}><div className="shop-icon generated-icon"><img src={'/art/' + pack.key + '.webp'} alt="" width="58" height="58" /></div><h3>{money(pack.amount)}</h3><button className="primary" disabled={pending} onClick={() => invoice(pack.key)}><Star size={16} /> {pack.stars} Stars</button></article>)}</div></div>
-            <div className="shop-section"><Title icon={Zap}>Бусты</Title><div className="cards">{boosters.map(item => {
-              const quantity = quantities[item.key] ?? 1;
-              const remaining = (me.boostEnds?.[item.key] ?? 0) - serverNow;
-              return <article className="panel shop-card" key={item.key}><div className="shop-icon generated-icon"><img src={'/art/' + item.key + '.webp'} alt="" width="58" height="58" /></div><div className="boost-copy"><h3>{item.title}</h3><p>{item.description}</p><small>{remaining > 0 ? 'Активен ещё ' + timerLabel(remaining) : 'Действует 15 мин за штуку'}</small></div>
-                <div className="row-actions">
-                  <select className="boost-quantity" aria-label={'Количество: ' + item.title} value={quantity}
-                    onChange={event => setQuantities(old => ({ ...old, [item.key]: Number(event.target.value) }))}>
-                    {Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={i + 1}>{15 * (i + 1)} мин</option>)}
-                  </select>
-                  <button className="primary" disabled={pending} onClick={() => action('boost', { key: item.key, quantity }, 'Добавлено ' + 15 * quantity + ' мин')}>{money(item.price * quantity)}</button>
-                  <button className="secondary" disabled={pending} onClick={() => invoice(item.key, quantity)}><Star size={15} /> {item.stars * quantity}</button>
-                </div></article>;
-            })}</div></div>
-            <div className="shop-section"><Title icon={Shield}>Рамки</Title><div className="cards frame-cards">{frames.map(frame => <article className="panel shop-card" key={frame.key}><div className="shop-icon" style={{ color: frame.color }}><Shield /></div><h3>{frame.title}</h3>
-              <button className="secondary" disabled={pending || me.frame === frame.key} onClick={() => frame.stars && !me.frames.includes(frame.key) ? invoice(frame.key) : action('frame', { key: frame.key }, 'Рамка установлена')}>{me.frame === frame.key ? 'Установлена' : me.frames.includes(frame.key) ? 'Установить' : frame.stars ? <><Star size={15} /> {frame.stars}</> : money(frame.price)}</button></article>)}</div></div>
-          </> : <>
+          </> : page === 'shop' ? (
+            shop
+          ) : <>
             <div className="page-heading"><div><h1>Профиль</h1><p>Коллекция и лучшие номера игрока.</p></div>{publicProfile ? <button className="secondary" onClick={() => go('market')}><ArrowLeft size={17} /> Маркет</button> : <button className="secondary" onClick={async () => {
               const link = state.botUsername ? 'https://t.me/' + state.botUsername + '?startapp=p_' + me.id : location.origin + '/?profile=' + encodeURIComponent(me.id);
               try { await navigator.clipboard.writeText(link); show('Ссылка скопирована'); } catch { setDialog({ type: 'share', link }); }
@@ -381,12 +434,7 @@ function App() {
           </>}
       </main>
     </div>
-    <dialog ref={activeDialog} aria-labelledby="dialog-title" onClose={() => setDialog(null)}><div className="dialog-inner">
-      <button className="icon-btn dialog-close" onClick={() => setDialog(null)} aria-label="Закрыть"><X size={20} /></button>
-      {dialog && <GameDialog key={dialog.type + (dialog.item?.id ?? dialog.lot?.id ?? '')} dialog={dialog} stats={stats} pending={pending} action={action} invoice={invoice} close={() => setDialog(null)} />}
-      {dialog && notice && <div className="dialog-notice" role="status">{notice}</div>}
-    </div></dialog>
-    {!dialog && <div className={'toast ' + (notice ? 'visible' : '')} role="status">{notice}</div>}
+    {overlays}
   </div>;
 }
 
@@ -395,15 +443,42 @@ function timerLabel(ms) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-function GameDialog({ dialog, pending, stats, action, invoice, close }) {
+const marketDurations = { 1: '1 час', 6: '6 часов', 24: '24 часа' };
+
+function MarketChoice({ label, value, options, onChange }) {
+  return (
+    <div className="market-form-field">
+      <Text variant="footnote">{label}</Text>
+      <DropdownMenu compact items={options} defaultItem={value} onChange={onChange}
+        trigger={ariaProps => (
+          <RegularButton variant="tinted" glassRim isFill whileTap={undefined}
+            label={<span className="market-choice-label">{value}<ChevronDown size={16} aria-hidden="true" /></span>}
+            aria-label={`${label}: ${value}`} {...ariaProps} />
+        )} />
+    </div>
+  );
+}
+
+function GameDialog({ dialog, pending, stats, action, invoice, close, marketKit }) {
   const { type, item, lot } = dialog;
   const [price, setPrice] = useState(type === 'bid' ? lot.price + (lot.bidder ? 100 : 0) : item?.value ?? '');
   const [kind, setKind] = useState('sale');
   const [hours, setHours] = useState(1);
   const [accepted, setAccepted] = useState(false);
+  const minimumPrice = type === 'bid' ? lot.price + (lot.bidder ? 100 : 0) : 100;
+  const priceLabel = type === 'list' && kind === 'auction' ? 'Стартовая цена, ₽' : 'Сумма, ₽';
   const titles = { list: 'Выставить номер', bid: 'Сделать ставку', buy: 'Купить номер', scrap: 'Выкуп номера' };
   const submit = async e => {
     e.preventDefault();
+    if (marketKit && (type === 'bid' || type === 'list')) {
+      const field = e.currentTarget.elements.namedItem('marketPrice');
+      const amount = Number(price);
+      if (amount < minimumPrice || amount > 100000000) {
+        field.setCustomValidity(`Введите сумму от ${money(minimumPrice)} до ${money(100000000)}.`);
+        field.reportValidity();
+        return;
+      }
+    }
     const data = type === 'list' ? { id: item.id, price: Number(price), kind, hours } : type === 'scrap' ? { id: item.id } : { id: lot.id, price: type === 'buy' ? lot.price : Number(price) };
     if (await action(type, data, { list: 'Лот опубликован', bid: 'Ставка принята', buy: 'Номер в инвентаре', scrap: 'Номер выкуплен' }[type])) close();
   };
@@ -417,26 +492,53 @@ function GameDialog({ dialog, pending, stats, action, invoice, close }) {
       close();
       invoice(dialog.key, dialog.quantity, true);
     }}>К оплате</button></>;
+  const submitButton = label => marketKit
+    ? <RegularButton variant="filled" isFill type="submit" disabled={pending} onClick={() => {}} label={label} />
+    : <button className="primary" disabled={pending} type="submit">{label}</button>;
+  if (type === 'cancel-lot') return <form onSubmit={async event => {
+    event.preventDefault();
+    if (await action('cancel', { id: lot.id }, 'Лот снят')) close();
+  }}>
+    <h2 id="dialog-title">Снять лот?</h2>
+    <MarketPlate plate={lot.plate} />
+    {submitButton('Снять лот')}
+  </form>;
   if (type === 'stock-buy') return <form onSubmit={async e => {
     e.preventDefault();
     const { offer, cycle, requestId } = dialog;
     if (await action(type, { key: offer.key, price: offer.price, cycle, requestId }, 'Номер в инвентаре')) close();
-  }}><h2 id="dialog-title">Купить номер</h2><Plate plate={dialog.offer.plate} />
-    <p>Цена — {money(dialog.offer.price)}.</p>
-    <button className="primary" disabled={pending}>Купить</button></form>;
+  }}><h2 id="dialog-title">Купить номер</h2>{marketKit ? <MarketPlate plate={dialog.offer.plate} animate /> : <Plate plate={dialog.offer.plate} />}
+    {marketKit
+      ? <p className="market-stock-limit">Лимит на игрока: {dialog.offer.limit}</p>
+      : <p>Цена — {money(dialog.offer.price)}.</p>}
+    {submitButton(marketKit ? `Купить за ${money(dialog.offer.price)}` : 'Купить')}</form>;
   if (type === 'odds') {
     const weights = rarityWeights(stats.luck);
     return <><h2 id="dialog-title">Шансы выпадения</h2><p>С учётом твоих бонусов к удаче.</p><div className="odds-table">{rarities.map((rarity, index) => <div key={rarity.title}><Rarity tier={index} /><strong>{smallNumber.format(weights[index] / 100)}%</strong></div>)}</div></>;
   }
   if (type === 'share') return <><h2 id="dialog-title">Ссылка на профиль</h2><input aria-label="Ссылка на профиль" readOnly value={dialog.link} onFocus={e => e.target.select()} /></>;
-  return <form onSubmit={submit}><h2 id="dialog-title">{titles[type]}</h2><Plate plate={item ?? lot.plate} />
+  return <form onSubmit={submit}><h2 id="dialog-title">{titles[type]}</h2>{marketKit ? <MarketPlate plate={item ?? lot.plate} animate /> : <Plate plate={item ?? lot.plate} />}
+    {marketKit ? <>
+      {type === 'list' && <MarketChoice label="Тип лота" value={kind === 'sale' ? 'Продажа' : 'Аукцион'}
+        options={['Продажа', 'Аукцион']} onChange={value => setKind(value === 'Продажа' ? 'sale' : 'auction')} />}
+      {(type === 'bid' || type === 'list') && <div className="market-form-field">
+        <Text variant="footnote">{priceLabel}</Text>
+        <TextField name="marketPrice" label={priceLabel} placeholder="" inputMode="numeric"
+          value={String(price)} required pattern="[0-9]+" maxLength={9}
+          onInput={event => event.currentTarget.setCustomValidity('')}
+          onChange={value => setPrice(value.replace(/[^0-9]/g, ''))} />
+      </div>}
+      {type === 'list' && kind === 'auction' && <MarketChoice label="Срок" value={marketDurations[hours]}
+        options={Object.values(marketDurations)} onChange={value => setHours(Number.parseInt(value, 10))} />}
+    </> : <>
     {type === 'list' && <label>Тип лота<select value={kind} onChange={e => setKind(e.target.value)}><option value="sale">Продажа</option><option value="auction">Аукцион</option></select></label>}
     {(type === 'bid' || type === 'list') && <label>{type === 'list' && kind === 'auction' ? 'Стартовая цена, ₽' : 'Сумма, ₽'}<input type="number" required min={type === 'bid' ? lot.price + (lot.bidder ? 100 : 0) : 100} max="100000000" value={price} onChange={e => setPrice(e.target.value)} /></label>}
     {type === 'list' && kind === 'auction' && <label>Срок<select value={hours} onChange={e => setHours(Number(e.target.value))}><option value="1">1 час</option><option value="6">6 часов</option><option value="24">24 часа</option></select></label>}
+    </>}
     {type === 'scrap' && <p>Игра выкупит номер за {money(buybackPrice(item, stats.sale))}.</p>}
-    {type === 'buy' && <p>Цена — {money(lot.price)}.</p>}
-    <button className="primary" disabled={pending} type="submit">{titles[type]} <ArrowRight size={17} /></button>
+    {type === 'buy' && !marketKit && <p>Цена — {money(lot.price)}.</p>}
+    {submitButton(marketKit
+      ? type === 'buy' ? `Купить за ${money(lot.price)}` : titles[type]
+      : <>{titles[type]} <ArrowRight size={17} /></>)}
   </form>;
 }
-
-createRoot(document.getElementById('root')).render(<App />);

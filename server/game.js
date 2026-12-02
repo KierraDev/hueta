@@ -20,6 +20,7 @@ export function player(state, identity) {
   const p = state.players[id] ??= { id, balance: 2500, garage: [], boosts: { luck: 0, speed: 0, sale: 0 },
     frame: 'steel', frames: ['steel'], claims: {}, spins: 0, nextSpin: 0, recent: [] };
   p.name = name;
+  if (Object.hasOwn(identity, 'username')) p.username = identity.username || null;
   return p;
 }
 
@@ -41,7 +42,7 @@ export function settle(state, now = Date.now()) {
 
 export function profile(state, p, now = Date.now()) {
   const plates = owned(state, p.id);
-  return { id: p.id, name: p.name, spins: p.spins, frame: p.frame,
+  return { id: p.id, name: p.name, username: p.username ?? null, skin: p.skin ?? null, spins: p.spins, frame: p.frame,
     collections: plates.length, showcased: p.garage.map(id => state.plates[id]).filter(Boolean),
     bonuses: bonuses(p, plates, boostEnds(p), now) };
 }
@@ -51,7 +52,7 @@ export function snapshot(state, p, now = Date.now()) {
     .map(task => ({ ...task, claimed: Boolean(p.claims[task.id]) }));
   const tasks = [...active.filter(t => t.claimed), ...active.filter(t => !t.claimed).slice(0, 3)];
   const lots = Object.values(state.lots).map(lot => ({
-    ...lot, plate: state.plates[lot.plate], sellerName: state.players[lot.seller].name,
+    ...lot, plate: state.plates[lot.plate], sellerName: state.players[lot.seller].name, sellerUsername: state.players[lot.seller].username ?? null,
   }));
   return { me: { ...profile(state, p, now), balance: p.balance, frames: p.frames, boosts: p.boosts,
     boostEnds: boostEnds(p), acceptedTerms: p.terms?.version === termsVersion,
@@ -126,6 +127,11 @@ export function mutate(state, p, action, body, now = Date.now(), rng = randomInt
       p.garage = p.garage.filter(id => id !== plate.id);
       break;
     }
+    case 'appearance': {
+      check(['zhiguli', 'supra'].includes(body.skin), 'Машина недоступна');
+      p.skin = body.skin;
+      break;
+    }
     case 'buy':
     case 'bid':
     case 'cancel': {
@@ -191,8 +197,20 @@ export function reward(state, p, task) {
   p.balance += task.reward;
 }
 
+const previewSellers = {
+  701: 'garage_m505',
+  702: 'plate_a888',
+  703: 'collector_777',
+};
+
 export function demo(state) {
-  if (state.meta.previewSeeded) return;
+  if (state.meta.previewSeeded) {
+    for (const [id, username] of Object.entries(previewSellers)) {
+      const seller = state.players[id];
+      if (seller && !seller.username) seller.username = username;
+    }
+    return;
+  }
   state.meta.previewSeeded = true;
   const sample = [
     { serial: 'М 505 КТ', region: '96', tier: 2 },
@@ -201,7 +219,7 @@ export function demo(state) {
   ];
   const ids = ['701', '702', '703'];
   sample.forEach((item, index) => {
-    const seller = player(state, { id: ids[index], first_name: ['Ночной гараж', 'Антон', 'Саша'][index] });
+    const seller = player(state, { id: ids[index], first_name: ['Ночной гараж', 'Антон', 'Саша'][index], username: previewSellers[ids[index]] });
     const id = 'sample-' + index;
     state.plates[id] ??= { ...item, id, owner: seller.id, country: 'RU', value: rarities[item.tier].value };
     state.lots[id] ??= { id, plate: id, seller: seller.id, kind: index === 1 ? 'auction' : 'sale',

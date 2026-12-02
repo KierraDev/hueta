@@ -44,7 +44,8 @@ body { min-width: 0; }
 button, select, input { font: inherit; }
 button { position: relative; overflow: hidden; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; opacity: .48; }
-:where(button, select, input, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+:where(button, select, input, a, dialog):focus { outline: none; }
+:where(button, select, input, a):focus-visible { filter: brightness(1.18); }
 svg { flex-shrink: 0; vertical-align: middle; }
 a { color: var(--primary); }
 b, strong { font-weight: 690; }

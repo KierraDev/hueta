@@ -1,0 +1,79 @@
+@font-face {
+  font-family: 'Garage GOST';
+  src: url('/fonts/gost-50577.ttf') format('truetype');
+  font-display: swap;
+}
+
+.garage-plate {
+  color: #281e15;
+  fill: currentColor;
+  font-family: 'Garage GOST', 'Arial Narrow', sans-serif;
+  font-weight: 400;
+  text-anchor: middle;
+  mix-blend-mode: multiply;
+  opacity: .94;
+}
+
+.garage-reel {
+  animation: garage-reel cubic-bezier(.14,.55,.31,1) both;
+}
+
+[data-preview] .garage-reel {
+  animation-name: garage-preview-reel;
+  animation-timing-function: cubic-bezier(.27, .28, .36, 1);
+}
+
+@keyframes garage-preview-reel {
+  to { transform: translateY(var(--reel-end)); }
+}
+
+@keyframes garage-reel {
+  from { transform: translateY(0); filter: blur(.9px); }
+  to { transform: translateY(var(--reel-end)); filter: blur(0); }
+}
+
+.garage-plate-country {
+  font-family: 'Garage GOST', sans-serif;
+  font-size: 27px;
+}
+
+.garage-picker-plate {
+  display: block;
+  width: calc(100% - 8px);
+  border-radius: 4px;
+  background: linear-gradient(#fff9ee, #e3d8c6);
+}
+
+.garage-picker-plate .garage-plate {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+
+.garage-plate,
+.garage-bumper-frame {
+  position: absolute;
+  left: 34.73%;
+  top: 56.73%;
+  width: 30.54%;
+  height: 3.7%;
+}
+
+/* The center of a border image is transparent unless `fill` is set. */
+.garage-bumper-frame {
+  box-sizing: border-box;
+  border: solid transparent;
+  border-width: 1.15cqw 1.25cqw;
+  border-image-slice: 42 49;
+  border-image-outset: 1;
+  border-image-width: 1;
+  pointer-events: none;
+}
+
+[data-skin="zhiguli"] .garage-bumper-frame {
+  filter: saturate(.86) sepia(.16) brightness(.84);
+  box-shadow: 0 .28cqw .6cqw #160b0680;
+}

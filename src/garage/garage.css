@@ -1,0 +1,502 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #080706;
+}
+
+.garage {
+  height: 100dvh;
+  color: #fff;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.garage-stage {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 100dvh;
+  overflow: clip;
+  isolation: isolate;
+  --garage-width: min(100vw, calc(100dvh * 941 / 1672));
+  --garage-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+.garage-scene {
+  position: relative;
+  width: var(--garage-width);
+  aspect-ratio: 941 / 1672;
+  mask-image: linear-gradient(transparent, #000 7%, #000 94%, transparent);
+  transform-origin: 50% 58.55%;
+  container-type: inline-size;
+}
+
+.garage-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.garage-backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.garage-scene[data-skin="zhiguli"] .garage-backdrop img {
+  /* Align the painted plate with the shared plate overlay. */
+  transform: translateY(-2.06%);
+}
+
+.garage-header {
+  position: absolute;
+  z-index: 1;
+  inset: max(14px, env(safe-area-inset-top)) 0 auto;
+  width: var(--garage-width);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 14px;
+  pointer-events: none;
+  --tg-theme-button-color: var(--garage-header-fill, #271a12);
+  --tg-theme-button-text-color: var(--garage-foreground, #ffe4c2);
+}
+
+.garage .garage-header > button {
+  padding: 8px 12px;
+  pointer-events: auto;
+}
+
+.garage-balance {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  background: var(--tg-theme-button-color);
+  color: var(--tg-theme-button-text-color);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.garage .garage-balance > button {
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  margin-left: 2px;
+}
+
+.garage .garage-balance > button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.garage-shop-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.garage-shop-label svg {
+  flex: none;
+  transform-origin: 50% 25%;
+  animation: garage-shop-sway 4.8s 1s ease-in-out infinite;
+}
+
+@keyframes garage-shop-sway {
+  0%, 15%, 100% { transform: rotate(0); }
+  4% { transform: rotate(-9deg); }
+  8% { transform: rotate(7deg); }
+  12% { transform: rotate(-3deg); }
+}
+
+.garage-controls {
+  position: absolute;
+  bottom: calc(var(--garage-bottom) + 77px);
+  display: flex;
+  justify-content: center;
+  width: min(calc(100% - 32px), 24rem);
+  --tg-theme-button-color: var(--garage-action-fill, #392619);
+  --tg-theme-button-text-color: var(--garage-foreground, #ffe4c2);
+}
+
+.garage-navigation {
+  position: absolute;
+  inset: auto 0 var(--garage-bottom);
+  width: min(100%, 28rem);
+  margin-inline: auto;
+  --bottom-clearance: 0px;
+  --page-background: var(--garage-bg, #0a0705);
+  --tg-theme-section-bg-color: var(--garage-header-fill, #271a12);
+  --tg-theme-accent-text-color: var(--garage-accent, #ffc788);
+  --secondary-button-color: var(--garage-selected, #6a452d);
+}
+
+.garage-controls > button {
+  min-width: 10rem;
+}
+
+.garage-controls > button:active:not([aria-disabled="true"]) {
+  background-color: var(--garage-selected, #4a3221);
+}
+
+.garage-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.garage-lamps {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+.garage-lamps--blink {
+  animation: garage-lamp-blink 2.1s linear both;
+}
+
+@keyframes garage-lamp-blink {
+  0%, 10%, 34%, 78%, 99%, 100% { opacity: 0; }
+  16%, 24% { opacity: .84; }
+  86%, 93% { opacity: .94; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garage-shop-label svg { animation: none; }
+  .garage-controls button[data-shine="true"]::before { content: none; }
+
+  .garage-lamps--blink {
+    animation: none;
+    opacity: .44;
+  }
+}
+
+.garage-shop-popup {
+  width: min(calc(100% - 20px), 375px);
+  --shop-popup-height: min(660px, calc(100dvh - 40px));
+  max-height: var(--shop-popup-height);
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  color: var(--on-surface);
+  background: var(--garage-bg, #161311);
+  box-shadow: 0 18px 56px #0009;
+  --surface: var(--garage-bg, #161311);
+  --surface-low: var(--garage-tile, #201b18);
+  --on-surface: var(--garage-foreground, #f3e7e0);
+  --on-surface-variant: var(--garage-muted, #d7c3b9);
+}
+
+.garage-shop-popup[open] {
+  animation: garage-shop-in 220ms cubic-bezier(.2, 0, .2, 1);
+}
+
+@keyframes garage-shop-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garage-shop-popup[open] { animation: none; }
+}
+
+.garage-shop-popup::backdrop {
+  background: #0a0705a3;
+}
+
+.garage-shop-panel {
+  position: relative;
+  min-height: 120px;
+  max-height: var(--shop-popup-height);
+  overflow: auto;
+  padding: 0 12px;
+}
+
+.garage-shop-body > .shop-screen.tma {
+  padding: 12px 0;
+}
+
+.garage-shop-body .toast.visible,
+.garage-shop-body .dialog-notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--garage-header-fill, #332923);
+  font-size: 13px;
+}
+
+.garage-shop-body > dialog {
+  width: min(calc(100% - 24px), 400px);
+  padding: 20px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--garage-tile, #241d18);
+  color: var(--on-surface);
+}
+
+.garage-shop-body > dialog::backdrop { background: #0008; }
+.garage-shop-body .dialog-close { float: right; }
+.garage-shop-body .terms-choice { display: flex; gap: 8px; margin-block: 12px; }
+
+@media (max-width: 600px) {
+  .garage-shop-popup {
+    margin: auto auto max(8px, env(safe-area-inset-bottom));
+    --shop-popup-height: calc(100dvh - max(28px, env(safe-area-inset-top)));
+  }
+}
+
+
+.garage-shop-popup:focus,
+.garage :focus,
+.garage-shop-popup :focus {
+  outline: none;
+}
+
+.garage :is(button, [role="button"]):focus-visible,
+.garage-shop-popup :is(button, [role="button"], [role="menuitem"], input):focus-visible {
+  filter: brightness(1.18);
+}
+
+.garage-stage[data-page="appearance"] > .garage-scene {
+  position: absolute;
+  top: calc(50% - min(90px, 14dvh));
+  left: 50%;
+  translate: -50% -51%;
+}
+
+.garage-appearance.shop-screen.tma {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--garage-bottom) + 70px);
+  width: min(calc(var(--garage-width) - 24px), 370px);
+  max-height: min(226px, 42dvh);
+  padding: 9px;
+  overflow: auto;
+  scrollbar-width: none;
+  border-radius: 22px;
+  background: var(--garage-panel, #2a211be8);
+  --surface-low: var(--garage-tile, #362b24);
+  --on-surface: var(--garage-foreground, #f3e7e0);
+}
+
+.garage-appearance.shop-screen:has([data-picker-category="2"]) {
+  max-height: min(270px, 42dvh);
+}
+
+.garage-appearance.shop-screen [data-shop-group] {
+  margin-top: 8px;
+}
+
+.garage-appearance.shop-screen.tma.material [data-shop-group] > section {
+  margin-top: 0;
+}
+
+.garage-appearance.shop-screen [data-shop-group] > section > div > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.garage-appearance.shop-screen [data-picker-category="2"] > section > div > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.garage-appearance button[data-garage-tile] {
+  position: relative;
+  min-height: 60px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: var(--surface-low);
+  cursor: pointer;
+  --cell-separator-height: 0px;
+  --last-cell-separator-height: 0px;
+}
+
+.garage-appearance button[data-garage-tile][aria-pressed="true"] {
+  background: var(--segmented_control_active_background);
+}
+
+.garage-appearance button[data-garage-tile] > :first-child {
+  position: static;
+  align-items: center;
+  min-height: 0;
+  padding: 7px;
+  border: 0;
+}
+
+.garage-picker-visual {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.garage-picker-car-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-position: center 52%;
+  background-size: cover;
+  mask-image: linear-gradient(#000 66%, #0008);
+}
+
+.garage-appearance [data-picker-category="0"] button[data-garage-tile] {
+  min-height: 88px;
+}
+
+.garage-appearance [data-picker-category="0"] button[data-garage-tile] > :first-child {
+  justify-content: flex-end;
+}
+
+.garage-picker-label {
+  position: relative;
+  z-index: 1;
+  color: var(--garage-foreground, #fff0de);
+  text-shadow: 0 1px 5px #000;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.garage-picker-check {
+  visibility: hidden;
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  color: var(--tg-theme-text-color);
+  font-size: 12px;
+}
+
+[data-garage-tile][aria-pressed="true"] .garage-picker-check { visibility: visible; }
+
+.garage-picker-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+.garage-picker-check path { stroke: currentColor; }
+
+/* Outer corners of each MD3 tile group. */
+.garage-appearance [data-garage-tile]:first-child { border-start-start-radius: 16px; }
+.garage-appearance [data-picker-category="2"] [data-garage-tile]:nth-child(3),
+.garage-appearance [data-picker-category]:not([data-picker-category="2"]) > section [data-garage-tile]:nth-child(2) {
+  border-start-end-radius: 16px;
+}
+.garage-appearance [data-garage-tile]:last-child { border-end-end-radius: 16px; }
+.garage-appearance [data-garage-tile]:nth-last-child(2):nth-child(odd),
+.garage-appearance [data-garage-tile]:only-child,
+.garage-appearance [data-garage-tile][data-frame-clear] {
+  border-end-start-radius: 16px;
+}
+
+.garage-appearance button[data-frame-clear] {
+  grid-column: 1 / -1;
+  min-height: 34px;
+}
+
+.garage-stage[data-skin="supra"],
+.garage-shop-popup[data-skin="supra"] {
+  --garage-bg: #0a0d14;
+  --garage-panel: #171b21f2;
+  --garage-header-fill: #232830;
+  --garage-action-fill: #303740;
+  --garage-tile: #2b313a;
+  --garage-selected: #4c596b;
+  --garage-foreground: #edf5ff;
+  --garage-muted: #a9bbd0;
+  --garage-accent: #ccdfff;
+}
+
+.garage-stage[data-skin="supra"] {
+  background: var(--garage-bg);
+}
+
+.garage-stage[data-skin="supra"] .garage-plate {
+  color: #17212b;
+}
+
+:is(.garage-stage, .garage-shop-popup)[data-skin="supra"] .shop-screen.tma {
+  --quaternary-fill-background: var(--garage-header-fill);
+  --tertiary-fill-background: #3b4552;
+  --segmented_control_active_background: var(--garage-selected);
+  --tg-theme-accent-text-color: var(--garage-accent);
+  --secondary-button-color: var(--garage-action-fill);
+}
+
+.garage-shop-popup[data-skin="supra"] .shop-screen.tma [data-shop-stars] {
+  --secondary-button-color: var(--garage-selected);
+  --tg-theme-accent-text-color: var(--garage-foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .garage-stage { view-transition-name: garage-stage; }
+
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(garage-stage) { animation-duration: 220ms; }
+  ::view-transition-old(garage-stage) { animation: none; }
+  ::view-transition-new(garage-stage) { animation: garage-fade-in 220ms ease-out; }
+  ::view-transition-old(garage-stage),
+  ::view-transition-new(garage-stage) { mix-blend-mode: normal; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; }
+
+  .garage-stage > .garage-scene {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    transition: top 270ms cubic-bezier(.2, 0, 0, 1), translate 270ms cubic-bezier(.2, 0, 0, 1);
+  }
+
+  .garage-appearance.shop-screen.tma,
+  .garage-controls {
+    animation: garage-panel-in 230ms cubic-bezier(.2, 0, 0, 1) both;
+  }
+
+  .garage-appearance button[data-garage-tile] {
+    transition: background-color 180ms ease-out;
+  }
+
+  .garage-shop-popup[open]::backdrop { animation: garage-fade-in 220ms ease-out; }
+  .garage-shop-popup[open][data-closing] { animation: garage-shop-out 170ms ease-in both; }
+  .garage-shop-popup[open][data-closing]::backdrop { animation: garage-fade-in 170ms ease-in reverse both; }
+}
+
+@keyframes garage-panel-in {
+  from { opacity: 0; translate: 0 7px; }
+}
+
+@keyframes garage-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes garage-shop-out {
+  to { opacity: 0; translate: 0 8px; }
+}
